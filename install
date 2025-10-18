@@ -1,0 +1,74 @@
+#!/bin/bash
+set -e
+
+# === Цвета ===
+GREEN="\033[1;32m"
+RED="\033[1;31m"
+NC="\033[0m"
+
+echo -e "${GREEN}🚀 Установка Xray-core и Telegram-бота...${NC}"
+sleep 1
+
+# === Проверка root ===
+if [ "$EUID" -ne 0 ]; then
+  echo -e "${RED}Пожалуйста, запусти скрипт от root${NC}"
+  exit 1
+fi
+
+# === Путь до репозитория ===
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+
+# === Запуск установочного bash-скрипта для Xray ===
+if [ -f "$SCRIPT_DIR/xray_install" ]; then
+  echo -e "${GREEN}→ Запускаю установку Xray-core...${NC}"
+  bash "$SCRIPT_DIR/xray_install"
+else
+  echo -e "${RED}Файл xray_install не найден!${NC}"
+  exit 1
+fi
+
+
+# === Проверка наличия xray_bot.py ===
+BOT_FILE="$SCRIPT_DIR/xray_bot.py"
+if [ ! -f "$BOT_FILE" ]; then
+  echo -e "${RED}Файл xray_bot.py не найден в ${BOT_FILE}${NC}"
+  exit 1
+fi
+
+
+
+# === Создание systemd сервиса ===
+SERVICE_FILE="/etc/systemd/system/xraybot.service"
+echo -e "${GREEN}→ Создаю systemd сервис...${NC}"
+
+cat > "$SERVICE_FILE" <<EOF
+[Unit]
+Description=Xray Telegram Bot
+After=network.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 /root/xray_bot.py
+Restart=always
+RestartSec=5
+WorkingDirectory=/root
+StandardOutput=append:/var/log/xraybot.log
+StandardError=append:/var/log/xraybot.log
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# === Перезапуск демона и включение автозапуска ===
+systemctl daemon-reload
+systemctl enable xraybot
+systemctl start xraybot
+
+# === Финальное сообщение ===
+echo ""
+echo -e "${GREEN}✅ Установка завершена успешно!${NC}"
+echo -e "Теперь бот и Xray-core запущены.\n"
+echo -e "Бот будет автоматически запускаться при старте сервера."
+echo -e "Проверь статус бота: ${GREEN}systemctl status xraybot${NC}"
+echo -e "Логи бота: ${GREEN}journalctl -u xraybot -f${NC}"
