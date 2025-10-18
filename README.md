@@ -5,8 +5,9 @@
 ```
 git clone https://github.com/D1mk0N-CarX/Xray-Telegram-Bot.git
 ```
-2. Затем присвоить доступ файлам:
+2. Затем зайти в директория и присвоить доступ файлам:
  ```
+cd Xray-Telegram-Bot
 chmod +x "name file"
 ```
 3. Отредактировать xray_bot.py скрипт, вставьте туда свой токен бота телеграмм *(BOT_TOKEN = )* и ID пользователя администратора *(ADMIN_ID = )*
